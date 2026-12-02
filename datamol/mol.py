@@ -1379,7 +1379,7 @@ def get_atom_positions(
         # Remap the rows order in `positions` so it matches
         # with the atom map numbers.
         mapped_indices = np.array([a.GetAtomMapNum() for a in mol.GetAtoms()]) - 1
-        positions = positions[mapped_indices, :]
+        positions = positions[np.argsort(mapped_indices), :]
 
     return positions
 
