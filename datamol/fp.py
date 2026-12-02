@@ -208,7 +208,7 @@ def fp_to_array(
 
     elif isinstance(fp, SparseBitVect):
         tmp = np.zeros(fp.GetNumBits(), dtype=int)
-        on_bits = np.array(fp.GetOnBits())
+        on_bits = np.fromiter(fp.GetOnBits(), dtype=int)
         tmp[on_bits] = 1
         fp_out = tmp
 
