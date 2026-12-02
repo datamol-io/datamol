@@ -897,9 +897,11 @@ def clear_atom_props(
             props = atom.GetPropsAsDict(
                 includePrivate=include_private, includeComputed=include_computed
             )
-            property_keys = list(props.keys())
+            keys = list(props.keys())
+        else:
+            keys = property_keys
 
-        for key in property_keys:
+        for key in keys:
             atom.ClearProp(key)
 
     return mol
