@@ -260,3 +260,15 @@ def test_select_reaction_output_invalid():
     assert prod[0] is None
     assert isinstance(prod[1], str)
     assert isinstance(prod[2], str)
+
+    prod_col0 = dm.reactions.select_reaction_output(
+        product=product,
+        product_index=0,
+        single_product_group=False,
+        rm_attach=True,
+        as_smiles=True,
+        sanitize=True,
+    )
+    assert isinstance(prod_col0[0], str)
+    assert prod_col0[1] is None
+    assert isinstance(prod_col0[2], str)

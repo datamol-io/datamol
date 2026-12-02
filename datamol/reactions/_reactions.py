@@ -193,13 +193,13 @@ def select_reaction_output(
         index = np.random.randint(product.shape[0], size=1)
         product = product[index]
     if sanitize:
-        product = np.vectorize(dm.sanitize_mol)(product)
+        product = np.vectorize(dm.sanitize_mol, otypes=[object])(product)
     if rm_attach:
         fn = lambda x: dm.remove_dummies(x) if x is not None else x
-        product = np.vectorize(fn)(product)
+        product = np.vectorize(fn, otypes=[object])(product)
     if as_smiles:
         fn = lambda x: dm.to_smiles(x, allow_to_fail=True) if x is not None else x
-        product = np.vectorize(fn)(product)
+        product = np.vectorize(fn, otypes=[object])(product)
     product = product.tolist()
     if single_product_group:
         return product[0]
