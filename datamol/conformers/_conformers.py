@@ -362,11 +362,12 @@ def return_centroids(
 
     else:
         # Create a new molecule for each cluster and add conformers to it.
+        confs = list(mol.GetConformers())
         mols = []
         for cluster in conf_clusters:
             m = copy.deepcopy(mol)
             m.RemoveAllConformers()
-            [m.AddConformer(mol.GetConformer(c), assignId=True) for c in cluster]
+            [m.AddConformer(confs[c], assignId=True) for c in cluster]
             mols.append(m)
         return mols
 
