@@ -127,3 +127,14 @@ def test_fold_count_fp_supports_empty_fingerprints(fingerprint):
 
     assert folded.dtype.kind == "i"
     assert folded.tolist() == [0, 0, 0, 0]
+
+
+def test_fp_to_array_supports_sparse_bit_vectors():
+    empty = DataStructs.SparseBitVect(16)
+    empty_array = dm.fp_to_array(empty)
+    assert empty_array.dtype.kind == "i"
+    assert empty_array.tolist() == [0] * 16
+
+    non_empty = DataStructs.SparseBitVect(8)
+    non_empty.SetBitsFromList([1, 5])
+    assert dm.fp_to_array(non_empty).tolist() == [0, 1, 0, 0, 0, 1, 0, 0]
