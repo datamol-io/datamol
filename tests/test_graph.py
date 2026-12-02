@@ -288,6 +288,36 @@ class Test_reorder_mol_from_template(ut.TestCase):
         )
         self.assertIsNone(mol3_reordered)
 
+        # hs-only must accept unambiguous heavy atoms regardless of atom ordering in mol
+        from rdkit import Chem
+
+        t_meoh = dm.add_hs(dm.to_mol("CO"))
+        m_meoh = Chem.RenumberAtoms(t_meoh, [5, 2, 3, 4, 1, 0])
+        self.assertIsInstance(
+            dm.reorder_mol_from_template(m_meoh, t_meoh, ambiguous_match_mode="hs-only"),
+            dm.Mol,
+        )
+
+        # hs-only must reject symmetric heavy atoms even when H atoms sit at low indices
+        t_f2 = dm.add_hs(dm.to_mol("OC(Cl)C(F)(F)Cl"))
+        m_f2 = Chem.RenumberAtoms(t_f2, [3, 7, 8, 4, 5, 6, 1, 0, 2])
+        self.assertIsNone(dm.reorder_mol_from_template(m_f2, t_f2, ambiguous_match_mode="hs-only"))
+
+        # best (unlike best-first) must return None when multiple matches tie for best score
+        m_sym = dm.to_mol("Clc1ccc(Cl)cc1")
+        t_sym = dm.to_mol("Clc1ccc(Br)cc1")
+        self.assertIsNone(
+            dm.reorder_mol_from_template(
+                m_sym, t_sym, enforce_atomic_num=False, ambiguous_match_mode="best"
+            )
+        )
+        self.assertIsInstance(
+            dm.reorder_mol_from_template(
+                m_sym, t_sym, enforce_atomic_num=False, ambiguous_match_mode="best-first"
+            ),
+            dm.Mol,
+        )
+
 
 if __name__ == "__main__":
     ut.main()

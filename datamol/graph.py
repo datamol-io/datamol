@@ -274,15 +274,15 @@ def reorder_mol_from_template(
     if len(matches) > 1:
         # In case we want to allow ambiguous match of hydrogens
         if ambiguous_match_mode == "hs-only":
-            first_keys = list(matches[0].keys())
+            first_match = matches[0]
             all_hs_mismatch = True
-            for this_match in matches:
-                this_keys = list(this_match.keys())
-                keys_mismatch = [
-                    ii for ii in range(len(this_keys)) if (first_keys[ii] != this_keys[ii])
-                ]
-                atoms_mismatch = [mol.GetAtomWithIdx(key).GetAtomicNum() for key in keys_mismatch]
-                all_hs = all([atom == 1 for atom in atoms_mismatch])
+            for this_match in matches[1:]:
+                keys_mismatch = [k for k in first_match if this_match[k] != first_match[k]]
+                all_hs = all(
+                    mol_template.GetAtomWithIdx(k).GetAtomicNum() == 1
+                    and mol.GetAtomWithIdx(this_match[k]).GetAtomicNum() == 1
+                    for k in keys_mismatch
+                )
                 if not all_hs:
                     all_hs_mismatch = False
                     break
@@ -337,7 +337,7 @@ def reorder_mol_from_template(
 
     if len(matches) > 1:
         # If many matches were found, exit the function and return None
-        if ambiguous_match_mode == "no":
+        if ambiguous_match_mode in ["no", "best"]:
             if verbose:
                 logger.warning(f"{len(matches)} matches were found, ordering is ambiguous")
             return None
