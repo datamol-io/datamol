@@ -149,9 +149,16 @@ def same_mol(
         return False
 
     if use_non_standard_inchikey:
-        return to_inchikey_non_standard(mol1) == to_inchikey_non_standard(mol2)
+        ik1 = to_inchikey_non_standard(mol1)
+        ik2 = to_inchikey_non_standard(mol2)
     else:
-        return to_inchikey(mol1) == to_inchikey(mol2)
+        ik1 = to_inchikey(mol1)
+        ik2 = to_inchikey(mol2)
+
+    if ik1 is None or ik2 is None:
+        return False
+
+    return ik1 == ik2
 
 
 def unique_id(mol: Mol) -> Optional[str]:
