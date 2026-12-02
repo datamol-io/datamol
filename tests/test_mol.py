@@ -772,8 +772,20 @@ def test_get_atom_positions():
     # both arrays should not be equal
     assert not np.allclose(positions_1, positions_2)
 
-    # but their sums should be
-    assert np.allclose(np.sum(positions_1), np.sum(positions_2))
+    # each row m - 1 must match the coordinates of the atom with map number m
+    for atom in mol.GetAtoms():
+        np.testing.assert_allclose(
+            positions_2[atom.GetAtomMapNum() - 1],
+            positions_1[atom.GetIdx()],
+        )
+
+    # round-tripping through set_atom_positions(..., use_atom_map_numbers=True) recovers input
+    input_positions = np.arange(mol.GetNumAtoms() * 3, dtype=float).reshape(mol.GetNumAtoms(), 3)
+    mol_roundtrip = dm.set_atom_positions(mol, input_positions, use_atom_map_numbers=True)
+    np.testing.assert_allclose(
+        dm.get_atom_positions(mol_roundtrip, reorder_to_atom_map_number=True),
+        input_positions,
+    )
 
 
 def test_get_atom_positions_fails():
