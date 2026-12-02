@@ -103,6 +103,11 @@ def test_sasa():
     sasa = dm.conformers.sasa(mol)
     assert sasa.shape == (50,)
 
+    mol_noncontig = dm.conformers.keep_conformers(mol, [0, 4, 6], assign_id=False)
+    sasa_noncontig = dm.conformers.sasa(mol_noncontig, n_jobs=2)
+    assert sasa_noncontig.shape == (3,)
+    assert all(conf.HasProp("rdkit_free_sasa") for conf in mol_noncontig.GetConformers())
+
 
 def test_rmsd():
     with pytest.raises(ValueError):
@@ -337,6 +342,9 @@ def test_keep_conformers_from_indices_keep_ids():
 
     assert mol2.GetNumConformers() == 3
     assert conf_ids == [0, 4, 6]
+
+    clustered = dm.conformers.cluster(mol2, rms_cutoff=0.01, centroids=False)
+    assert sum(m.GetNumConformers() for m in clustered) == 3
 
 
 def test_conformer_energy():

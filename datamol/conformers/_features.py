@@ -63,7 +63,7 @@ def sasa(
     conf_ids = []
     if conf_id is None:
         # If None compute for all the conformers
-        conf_ids = list(range(mol.GetNumConformers()))  # type: ignore
+        conf_ids = [conf.GetId() for conf in mol.GetConformers()]
     elif isinstance(conf_id, int):
         conf_ids = [conf_id]
     else:
@@ -72,12 +72,12 @@ def sasa(
     # Compute solvent accessible surface area
     def _get_sasa(i):
         conf = mol.GetConformer(i)
-        sasa = rdFreeSASA.CalcSASA(mol, radii, confIdx=conf.GetId())
-        conf.SetDoubleProp("rdkit_free_sasa", sasa)
-        return sasa
+        return rdFreeSASA.CalcSASA(mol, radii, confIdx=conf.GetId())
 
-    runner = JobRunner(n_jobs=n_jobs)
+    runner = JobRunner(n_jobs=n_jobs, prefer="threads")
     sasa_values = runner(_get_sasa, conf_ids)
+    for cid, sasa_val in zip(conf_ids, sasa_values):
+        mol.GetConformer(cid).SetDoubleProp("rdkit_free_sasa", sasa_val)
     return np.array(sasa_values)
 
 
