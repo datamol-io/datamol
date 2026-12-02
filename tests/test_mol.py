@@ -740,7 +740,13 @@ def test_clear_atom_props():
     mol3 = dm.clear_atom_props(mol, property_keys="molAtomMapNumber")
 
     # Check
-    assert not all(["molAtomMapNumber" in a.GetPropsAsDict() for a in mol3.GetAtoms()])
+    assert not any(["molAtomMapNumber" in a.GetPropsAsDict() for a in mol3.GetAtoms()])
+
+    # Properties present only on non-zero atoms must also be cleared
+    mol_sparse = dm.to_mol("CC[N:1](C)C")
+    mol_sparse.GetAtomWithIdx(1).SetProp("custom_note", "c2")
+    mol_sparse_clean = dm.clear_atom_props(mol_sparse)
+    assert [a.GetPropsAsDict() for a in mol_sparse_clean.GetAtoms()] == [{}] * 5
 
 
 def test_clear_atom_map_number():
