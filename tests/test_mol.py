@@ -418,6 +418,10 @@ def test_same_mol():
     assert dm.same_mol(mol1, mol2) is True
     assert dm.same_mol(mol1, mol2, use_non_standard_inchikey=True) is False
 
+    # molecules without a valid InChIKey (e.g. R-group fragments with dummy atoms) must not match via None == None
+    assert dm.same_mol(dm.to_mol("*C"), dm.to_mol("*O")) is False
+    assert dm.same_mol(dm.to_mol("*C"), dm.to_mol("*O"), use_non_standard_inchikey=True) is False
+
 
 def test_atom_list_to_bond():
     mol = dm.to_mol("CC(=O)OC1=CC=CC=C1C(=O)O")
