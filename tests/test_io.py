@@ -2,6 +2,7 @@ import pytest
 import io
 import gzip
 
+import fsspec
 from rdkit import Chem
 
 import datamol as dm
@@ -203,6 +204,27 @@ def test_to_from_text(tmp_path):
     file_like = io.StringIO()
     dm.to_smi(mols, file_like)
     assert file_like.getvalue().strip().split("\n") == smiles_list
+
+
+@pytest.mark.parametrize("stream_type", [io.StringIO, io.BytesIO])
+def test_read_smi_stream(stream_type):
+    data = "ignored\nO water\nOCC(O)CO glycerol\n"
+    with stream_type(data if stream_type is io.StringIO else data.encode()) as source:
+        source.readline()
+        mols = dm.read_smi(source)
+        assert not source.closed
+
+    assert [dm.to_smiles(mol) for mol in mols] == ["O", "OCC(O)CO"]
+    assert [mol.GetProp("_Name") for mol in mols] == ["water", "glycerol"]
+
+
+def test_read_smi_open_file(tmp_path):
+    path = tmp_path / "water.smi"
+    path.write_text("O water\n", encoding="utf-8")
+    mols = dm.read_smi(fsspec.open(path, "rt"))
+
+    assert [dm.to_smiles(mol) for mol in mols] == ["O"]
+    assert mols[0].GetProp("_Name") == "water"
 
 
 def test_to_sdf_single_mol(tmp_path):

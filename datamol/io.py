@@ -522,7 +522,7 @@ def to_smi(
 def read_smi(
     urlpath: Union[str, pathlib.Path, io.IOBase, fsspec.core.OpenFile],
 ) -> Sequence[Mol]:
-    """Read a list of smiles from am `.smi` file.
+    """Read a list of SMILES from an `.smi` file.
 
     Note: We **strongly** recommend you to use `dm.read_csv` or `pandas.read_csv` instead
     of `dm.read_smi` since `.smi` files are CSV-like format. The only difference are the
@@ -535,7 +535,17 @@ def read_smi(
 
     Args:
         urlpath: Path to a file or a file-like object. Path can be remote or local.
+            Open streams are read from their current position and left open.
     """
+
+    if isinstance(urlpath, fsspec.core.OpenFile):
+        with urlpath as stream:
+            return read_smi(stream)
+
+    if isinstance(urlpath, io.IOBase):
+        supplier = rdmolfiles.SmilesMolSupplier()
+        supplier.SetData(urlpath.read(), titleLine=False)
+        return [mol for mol in supplier if mol is not None]
 
     active_path = urlpath
 
