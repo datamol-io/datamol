@@ -3,6 +3,7 @@ from typing import List
 from typing import Optional
 
 import numpy as np
+from rdkit.Chem import Conformer
 
 from ..types import Mol
 from ..utils.jobs import JobRunner
@@ -135,13 +136,14 @@ def keep_conformers(
     assign_id: bool = True,
     copy: bool = True,
 ):
-    """Keep on the specified conformer(s) in `indices_to_keep`.
+    """Keep only the specified conformers in `indices_to_keep`.
 
     Args:
         mol: A molecule.
-        indices_to_keep: A indice or a least of indices of conformers to keep.
+        indices_to_keep: A conformer ID or a list of conformer IDs to keep.
         assign_id: Whether to assign the kept conformers an id or keep the original one.
-        copy: Whether to copy the molecule or not.
+        copy: Whether to copy the molecule before changing its conformers.
+            If False, modify and return the input molecule.
     """
 
     if copy:
@@ -150,17 +152,10 @@ def keep_conformers(
     if not isinstance(indices_to_keep, list):
         indices_to_keep = [indices_to_keep]
 
-    # Extract conformers to keep
-    confs_to_keep = [mol.GetConformer(conf_id) for conf_id in indices_to_keep]
-
-    # Copy current mol and remove all conformers
-    mol2 = copy_mol(mol)
-    mol2.RemoveAllConformers()
-
-    # Add conformers
-    _ = [mol2.AddConformer(conf, assignId=assign_id) for conf in confs_to_keep]
-
-    # Cleanup
-    mol = mol2
+    # Copy the selected conformers before removing the originals from the molecule.
+    confs_to_keep = [Conformer(mol.GetConformer(conf_id)) for conf_id in indices_to_keep]
+    mol.RemoveAllConformers()
+    for conf in confs_to_keep:
+        mol.AddConformer(conf, assignId=assign_id)
 
     return mol

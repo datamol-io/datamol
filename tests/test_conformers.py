@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 import datamol as dm
 import random
+from rdkit.Chem import Conformer
 
 
 def test_generate():
@@ -337,6 +338,24 @@ def test_keep_conformers_from_indices_keep_ids():
 
     assert mol2.GetNumConformers() == 3
     assert conf_ids == [0, 4, 6]
+
+
+@pytest.mark.parametrize("assign_id, expected_ids", [(False, [12, 5]), (True, [0, 1])])
+def test_keep_conformers_in_place(assign_id, expected_ids):
+    mol = dm.to_mol("CCO")
+    for conf_id in (5, 8, 12):
+        conf = Conformer(mol.GetNumAtoms())
+        conf.SetId(conf_id)
+        conf.SetAtomPosition(0, (float(conf_id), 1.0, 2.0))
+        conf.SetDoubleProp("energy", float(conf_id))
+        mol.AddConformer(conf, assignId=False)
+
+    result = dm.conformers.keep_conformers(mol, [12, 5], assign_id=assign_id, copy=False)
+
+    assert result is mol
+    assert [conf.GetId() for conf in mol.GetConformers()] == expected_ids
+    assert [conf.GetAtomPosition(0).x for conf in mol.GetConformers()] == [12.0, 5.0]
+    assert [conf.GetDoubleProp("energy") for conf in mol.GetConformers()] == [12.0, 5.0]
 
 
 def test_conformer_energy():
