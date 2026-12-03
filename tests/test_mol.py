@@ -202,6 +202,29 @@ def test_dative_bond():
     assert dm.to_mol(Chem.MolToSmiles(mol)) is not None
 
 
+def test_set_dative_bonds_updates_valence_cache():
+    mol = Chem.MolFromSmiles("[OH2][Cu]", sanitize=False)
+
+    converted = dm.set_dative_bonds(mol)
+
+    assert mol.GetBondWithIdx(0).GetBondType() == Chem.BondType.SINGLE
+    assert converted.GetBondWithIdx(0).GetBondType() == Chem.BondType.DATIVE
+    assert not converted.NeedsUpdatePropertyCache()
+    assert converted.GetAtomWithIdx(0).GetTotalValence() == 2
+    assert converted.GetAtomWithIdx(1).GetTotalValence() == 1
+
+
+def test_set_dative_bonds_rechecks_bridging_donor_valence():
+    mol = Chem.MolFromSmiles("[Cu][OH][Cu]", sanitize=False)
+
+    converted = dm.set_dative_bonds(mol)
+
+    donor = converted.GetAtomWithIdx(1)
+    bond_types = [bond.GetBondType() for bond in donor.GetBonds()]
+    assert sorted(bond_types) == [Chem.BondType.SINGLE, Chem.BondType.DATIVE]
+    assert donor.GetTotalValence() == 2
+
+
 def test_copy_mol():
     mol = dm.to_mol("OC1=CC2CCCCC2[N:1]=C1")
     new_mol = dm.copy_mol(mol)
