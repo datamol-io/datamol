@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 import datamol as dm
 import random
+from rdkit.Chem import rdForceFieldHelpers
 
 
 def test_generate():
@@ -24,6 +25,46 @@ def test_generate():
     )
     assert mol.GetNumConformers() == 50
     assert mol.GetConformer(0).GetPositions().shape == (4, 3)
+
+
+def test_generate_retains_existing_conformer():
+    mol = dm.conformers.generate(dm.to_mol("OCC(O)CO"), n_confs=1)
+    original = mol.GetConformer()
+    original.SetProp("source", "input")
+    positions = original.GetPositions()
+
+    result = dm.conformers.generate(
+        mol, n_confs=2, clear_existing=False, align_conformers=False, random_seed=23
+    )
+
+    assert result.GetNumConformers() == 3
+    retained = [conf for conf in result.GetConformers() if conf.HasProp("source")]
+    assert len(retained) == 1
+    assert retained[0].GetProp("source") == "input"
+    np.testing.assert_array_equal(retained[0].GetPositions(), positions)
+    assert mol.GetNumConformers() == 1
+
+    replaced = dm.conformers.generate(mol, n_confs=2, clear_existing=True)
+    assert replaced.GetNumConformers() == 2
+    assert not any(conf.HasProp("source") for conf in replaced.GetConformers())
+
+
+def test_generate_scores_existing_conformer_with_hydrogen_coordinates():
+    mol = dm.conformers.generate(dm.to_mol("OCC(O)C(O)CO"), n_confs=1)
+    mol.GetConformer().SetProp("source", "input")
+    with_hydrogens = dm.add_hs(mol, add_coords=True)
+    expected_energy = rdForceFieldHelpers.UFFGetMoleculeForceField(with_hydrogens).CalcEnergy()
+
+    result = dm.conformers.generate(
+        mol,
+        n_confs=1,
+        clear_existing=False,
+        align_conformers=False,
+        embed_params={"clearConfs": False},
+    )
+
+    retained = next(conf for conf in result.GetConformers() if conf.HasProp("source"))
+    assert retained.GetDoubleProp("rdkit_UFF_energy") == pytest.approx(expected_energy)
 
 
 # We disable this test as it takes too long due to the size of the SMILES
