@@ -306,7 +306,7 @@ def read_mol2file(
             # since reversed, this is the 'end' a mol2
             if b"@<TRIPOS>MOLECULE" in line:
                 block.reverse()
-                mol2block = ",".join(block).replace(",", "")
+                mol2block = "".join(block)
                 mol = rdmolfiles.MolFromMol2Block(
                     mol2block,
                     sanitize=sanitize,
