@@ -936,33 +936,21 @@ def atom_list_to_bond(
     atom_indices: List[int],
     bond_as_idx: bool = False,
 ):
-    """Return a list of existing bond indices between a list of
-    atom indices.
+    """Return bonds whose endpoints are both among the selected atom indices.
 
     Args:
         mol: A molecule.
         atom_indices: A list of atom indices.
+        bond_as_idx: Whether to return bond indices instead of bond objects.
     """
-
-    # Build an atom map
-    atom_map = {}
-    submol = rdmolops.PathToSubmol(mol, atom_indices, useQuery=True, atomMap=atom_map)
-    atom_map_reversed = {v: k for k, v in atom_map.items()}
-
-    bonds = []
-
-    for bond in submol.GetBonds():
-        a1, a2 = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
-        ori_a1 = atom_map_reversed[a1]
-        ori_a2 = atom_map_reversed[a2]
-
-        if ori_a1 in atom_indices and ori_a2 in atom_indices:
-            ori_bond = mol.GetBondBetweenAtoms(ori_a1, ori_a2)
-            if bond_as_idx:
-                bonds.append(ori_bond.GetIdx())
-            else:
-                bonds.append(ori_bond)
-
+    selected_atoms = set(atom_indices)
+    bonds = [
+        bond
+        for bond in mol.GetBonds()
+        if bond.GetBeginAtomIdx() in selected_atoms and bond.GetEndAtomIdx() in selected_atoms
+    ]
+    if bond_as_idx:
+        return [bond.GetIdx() for bond in bonds]
     return bonds
 
 

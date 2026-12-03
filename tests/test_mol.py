@@ -429,6 +429,18 @@ def test_atom_list_to_bond():
     assert [b.GetIdx() for b in bonds] == [3, 4, 5, 10]
 
 
+@pytest.mark.parametrize(
+    "smiles, atom_indices, expected_bond_idx",
+    [("O([H])[H]", [0, 2], 1), ("[Na+].O=C([O-])O", [2, 3], 1)],
+)
+def test_atom_list_to_bond_uses_atom_indices(smiles, atom_indices, expected_bond_idx):
+    mol = dm.to_mol(smiles, remove_hs=False)
+
+    assert dm.atom_list_to_bond(mol, atom_indices, bond_as_idx=True) == [expected_bond_idx]
+    (bond,) = dm.atom_list_to_bond(mol, atom_indices)
+    assert {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()} == set(atom_indices)
+
+
 def test_protect_atoms():
     mol = dm.to_mol("CC(=O)Oc1cnccc1C(O)=O")
 
