@@ -311,6 +311,21 @@ def test_from_df_pop_mol_column():
     assert set(mols[0].GetPropsAsDict().keys()) == {"smiles", "dummy"}
 
 
+@pytest.mark.parametrize("smiles_column", ["smiles", None])
+def test_from_df_detects_mol_column_after_missing_rows(smiles_column):
+    mol = dm.to_mol("OCC(O)CO")
+    mol.AddConformer(Chem.Conformer(mol.GetNumAtoms()))
+    df = dm.to_df([None, None, None, mol], smiles_column=smiles_column, mol_column="structure")
+    df["structure"] = pd.Series([None, float("nan"), pd.NA, mol], dtype=object)
+    df.index = [4, 7, 4, 7]
+
+    result = dm.from_df(df)
+
+    assert result[:3] == [None, None, None]
+    assert result[3] is mol
+    assert result[3].GetNumConformers() == 1
+
+
 def test_non_standard_inchi():
     mol1 = dm.to_mol("N=C(N)O")
     mol2 = dm.to_mol("NC(N)=O")
