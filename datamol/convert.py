@@ -494,10 +494,14 @@ def from_df(
     if len(df) == 0:
         return []
 
-    # Try to detect the mol column if `mol_column` is None.
+    # Try to detect the mol column from its first non-missing value.
     if mol_column is None:
         for col in df.columns:
-            if isinstance(df[col].iloc[0], Mol):
+            column = df[col]
+            first_value = column.iloc[0]
+            if pd.api.types.is_scalar(first_value) and pd.isna(first_value):
+                first_value = next(iter(column.dropna()), None)
+            if isinstance(first_value, Mol):
                 col = cast(str, col)
                 mol_column = col
 
@@ -516,7 +520,7 @@ def from_df(
 
             mol = dm.to_mol(smiles, sanitize=sanitize)
 
-        if mol is None:
+        if pd.api.types.is_scalar(mol) and pd.isna(mol):
             return None
 
         dm.set_mol_props(mol, props)
