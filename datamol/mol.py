@@ -775,6 +775,9 @@ def set_dative_bonds(mol: Mol, from_atoms: Tuple[int, int] = (7, 8)) -> Optional
             ):
                 rwmol.RemoveBond(nbr.GetIdx(), metal.GetIdx())
                 rwmol.AddBond(nbr.GetIdx(), metal.GetIdx(), DATIVE_BOND)
+                # A bridging donor's valence may be read again at the next metal.
+                nbr.UpdatePropertyCache(strict=False)
+                metal.UpdatePropertyCache(strict=False)
     return rwmol
 
 
