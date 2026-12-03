@@ -82,7 +82,7 @@ def generate(
         rms_cutoff: The minimum RMS value in Angstrom at which two conformers
             are considered redundant and one is deleted. If None, all conformers
             are kept. This step is done after an eventual minimization step.
-        clear_existing: Whether to overwrite existing conformers for the molecule.
+        clear_existing: Whether to discard existing conformers before embedding.
         align_conformers: Whether to align the conformers.
         minimize_energy: Whether to minimize conformer's energies using MMFF94s.
             Disable to generate conformers much faster.
@@ -132,9 +132,9 @@ def generate(
     if clear_existing:
         mol.RemoveAllConformers()
 
-    # Add hydrogens
+    # Place hydrogens on retained conformers for force-field calculations.
     if add_hs:
-        mol = dm_mol.add_hs(mol)
+        mol = dm_mol.add_hs(mol, add_coords=mol.GetNumConformers() > 0)
 
     rotatable_bonds = descriptors.n_rotatable_bonds(mol)
     if not n_confs:
@@ -153,6 +153,7 @@ def generate(
     params.enforceChirality = enforce_chirality
     params.useRandomCoords = use_random_coords
     params.numThreads = num_threads
+    params.clearConfs = clear_existing
 
     if embed_params is not None:
         for k, v in embed_params.items():
