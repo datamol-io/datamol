@@ -1,4 +1,6 @@
 import numpy as np
+import pandas as pd
+import pytest
 
 import datamol as dm
 
@@ -12,6 +14,17 @@ def test_cluster_mols():
     _, mol_clusters = dm.cluster_mols(mols, cutoff=0.7)
     cluster_sizes = [11, 7, 5, 3, 3, 3, 2, 3, 2, 1, 2, 2, 1]
     assert [len(c) for c in mol_clusters[:13]] == cluster_sizes
+
+
+@pytest.mark.parametrize("index", [[2, 0, 1], [20, 10, 10]])
+def test_cluster_mols_series_uses_positions(index):
+    mols = [dm.to_mol(smiles) for smiles in ("O", "CCO", "CCO")]
+    expected_indices, expected_clusters = dm.cluster_mols(mols)
+
+    cluster_indices, cluster_mols = dm.cluster_mols(pd.Series(mols, index=index))
+
+    assert cluster_indices == expected_indices
+    assert cluster_mols == expected_clusters
 
 
 def test_pick_diverse():
