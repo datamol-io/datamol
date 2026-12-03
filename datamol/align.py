@@ -104,7 +104,7 @@ def template_align(
         with coordgen_context:
             # Generate molecule coordinates only when needed.
             if _mol.GetNumConformers() == 0:
-                _mol = compute_2d_coords(_mol)
+                compute_2d_coords(_mol, copy=False)
 
             if use_depiction:
                 rdDepictor.GenerateDepictionMatching2DStructure(

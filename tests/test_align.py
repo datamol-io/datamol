@@ -44,6 +44,20 @@ def test_template_align():
     assert dm.align.template_align(None) is None
 
 
+@pytest.mark.parametrize("use_depiction", [True, False])
+def test_template_align_updates_input_in_place(use_depiction):
+    mol = dm.align.compute_2d_coords(dm.to_mol("CCCO"))
+    template = dm.to_mol("CCO")
+
+    aligned = dm.align.template_align(
+        mol, template=template, copy=False, use_depiction=use_depiction
+    )
+
+    assert aligned is mol
+    assert mol.GetNumConformers() == 1
+    assert template.GetNumConformers() == 0
+
+
 @pytest.mark.parametrize(
     "use_depiction,initial_preference",
     [(True, False), (False, True)],
