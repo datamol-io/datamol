@@ -62,7 +62,8 @@ def cluster_mols(
 
     # now cluster the data
     cluster_indices = Butina.ClusterData(dists, n_mols, cutoff, isDistData=True)
-    cluster_mols = [operator.itemgetter(*cluster)(mols) for cluster in cluster_indices]
+    molecule_lookup = mols.iloc if isinstance(mols, pd.Series) else mols
+    cluster_mols = [operator.itemgetter(*cluster)(molecule_lookup) for cluster in cluster_indices]
 
     # Make single mol cluster a list
     cluster_mols = [[c] if isinstance(c, Mol) else c for c in cluster_mols]
