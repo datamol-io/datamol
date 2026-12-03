@@ -1,6 +1,5 @@
 import pytest
 import io
-import gzip
 
 from rdkit import Chem
 
@@ -470,12 +469,10 @@ def test_dataframe_sdf(tmp_pathIO):
 
 
 def test_dataframe_sdf_gz(tmp_pathIO):
-    data = pd.DataFrame({"smiles": ["CC", "CCCC"], "col2": ["a", "b"]})
-    dm.save_df(data, tmp_pathIO + ".sdf")
-    with open(tmp_pathIO + ".sdf", "rb") as f_in:
-        with gzip.open(tmp_pathIO + ".sdf.gz", "wb") as f_out:
-            f_out.writelines(f_in)
-    loaded_data = dm.open_df(tmp_pathIO + ".sdf.gz")
+    data = pd.DataFrame({"smiles": ["CCO", "OCC(O)CO"], "col2": ["a", "b"]})
+    path = tmp_pathIO + ".sdf.gz"
+    dm.save_df(data, path)
+    loaded_data = dm.open_df(path)
     assert_frame_equal(data, loaded_data)
 
 

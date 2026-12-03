@@ -267,7 +267,7 @@ def to_sdf(
 
     # Regular local or remote paths
     else:
-        with fsspec.open(urlpath, mode="w") as f:
+        with fsspec.open(urlpath, mode="w", compression="infer") as f:
             writer = rdmolfiles.SDWriter(f)
             for mol in mols:
                 writer.write(mol)
