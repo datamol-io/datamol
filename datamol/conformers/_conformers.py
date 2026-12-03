@@ -405,14 +405,14 @@ def align_conformers(
 ) -> Tuple[list, list]:
     """Align a list of molecules to a reference molecule.
 
-    Note that using the `O3A` backend, hydrogens will be added at the beginning of the procedure
-    and removed at the end of the procedure.
+    The `O3A` backend adds hydrogens to temporary molecules for alignment. With `copy=True`,
+    hydrogens are removed from the returned molecules.
 
     Args:
         mols: List of molecules to align. All the molecules must have a conformer.
         ref_id: Index of the reference molecule. By default, the first molecule in the list
             will be used as reference.
-        copy: Whether to copy the molecules before performing the alignement.
+        copy: Whether to return aligned copies. If False, align the input conformers in place.
         conformer_id: Conformer id to use.
         backend: Backend to use to compute the alignment from `crippenO3A`, `O3A`.
 
@@ -493,8 +493,14 @@ def align_conformers(
 
             scores.append(pyO3A.Score())
 
-        # Remove the hydrogens
-        mol_probes = [dm_mol.remove_hs(mol) for mol in mol_probes]
+        if copy:
+            mol_probes = [dm_mol.remove_hs(mol) for mol in mol_probes]
+        else:
+            # AddHs appends new atoms after the original atoms.
+            for mol, aligned_mol in zip(mols, mol_probes):
+                positions = aligned_mol.GetConformer(conformer_id).GetPositions()
+                mol.GetConformer(conformer_id).SetPositions(positions[: mol.GetNumAtoms()])
+            mol_probes = mols
 
     else:
         raise ValueError(f"Backend {backend} not supported.")
