@@ -246,6 +246,29 @@ def test_align_conformers_O3A():
             assert not np.allclose(p1, p2)
 
 
+@pytest.mark.parametrize("explicit_hs", [False, True])
+def test_align_conformers_O3A_in_place(explicit_hs):
+    ref = dm.conformers.generate(dm.to_mol("CC(O)CO"), n_confs=1)
+    if explicit_hs:
+        ref = dm.add_hs(ref, add_coords=True)
+    probe = dm.copy_mol(ref)
+    second_id = probe.AddConformer(probe.GetConformer(), assignId=True)
+    ref.AddConformer(ref.GetConformer(), assignId=True)
+    original = probe.GetConformer().GetPositions()
+    target = ref.GetConformer(second_id).GetPositions()
+    probe.GetConformer(second_id).SetPositions(target + [8.0, -5.0, 3.0])
+
+    aligned, scores = dm.conformers.align_conformers(
+        [ref, probe], backend="O3A", copy=False, conformer_id=second_id
+    )
+
+    np.testing.assert_allclose(probe.GetConformer(second_id).GetPositions(), target, atol=1e-6)
+    np.testing.assert_array_equal(probe.GetConformer().GetPositions(), original)
+    assert aligned[0] is ref
+    assert aligned[1] is probe
+    assert scores.shape == (2,)
+
+
 def test_align_conformers_without_conformer():
     smiles_list = [
         "Nc1cnn(-c2ccccc2)c(=O)c1Cl",
