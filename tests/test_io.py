@@ -271,6 +271,30 @@ def test_read_mol2(datadir):
         mols = dm.read_mol2file(data_path, fail_if_invalid=True)
 
 
+def test_read_mol2_preserves_commas_in_names(tmp_path):
+    block = """@<TRIPOS>MOLECULE
+{name}
+3 2 0 0 0
+SMALL
+NO_CHARGES
+
+@<TRIPOS>ATOM
+1 O1 0.000 0.000 0.000 O.3
+2 H1 0.957 0.000 0.000 H
+3 H2 -0.240 0.927 0.000 H
+@<TRIPOS>BOND
+1 1 2 1
+2 1 3 1
+"""
+    names = ["Water, sample A", "Water sample B"]
+    path = tmp_path / "water.mol2"
+    path.write_text("".join(block.format(name=name) for name in names), encoding="utf-8")
+
+    mols = dm.read_mol2file(path, fail_if_invalid=True)
+
+    assert [mol.GetProp("_Name") for mol in mols] == names
+
+
 def test_read_save_molblock():
     mol = dm.to_mol("Cn1c(=O)c2c(ncn2C)n(C)c1=O")
 
