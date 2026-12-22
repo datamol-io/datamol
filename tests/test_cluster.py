@@ -1,4 +1,6 @@
 import numpy as np
+import pytest
+from rdkit import DataStructs
 
 import datamol as dm
 
@@ -57,3 +59,24 @@ def test_assign_to_centroids():
     assert len(map_intersection) == 0
     # expect some similar molecule in a given cluster
     # assert 33 in cluster_map[0]
+
+
+@pytest.mark.parametrize("initial_picks", [None, [3, 8]])
+def test_default_distance_same_as_dist_fn(initial_picks):
+    """The default distance does not call a Python function, but must give the same picks."""
+    mols = [dm.to_mol(s) for s in dm.data.freesolv()["smiles"].iloc[:200]]
+    fps = [dm.to_fp(m, as_array=False) for m in mols]
+
+    def dist_fn(i, j):
+        return 1.0 - DataStructs.TanimotoSimilarity(fps[i], fps[j])
+
+    kwargs = {"npick": 20, "initial_picks": initial_picks}
+    expected, _ = dm.pick_diverse(mols, dist_fn=dist_fn, **kwargs)
+    indices, _ = dm.pick_diverse(mols, **kwargs)
+    np.testing.assert_array_equal(indices, expected)
+
+    for method in ("sphere", "maxmin"):
+        kwargs.update(method=method, threshold=0.6)
+        expected, _ = dm.pick_centroids(mols, dist_fn=dist_fn, **kwargs)
+        indices, _ = dm.pick_centroids(mols, **kwargs)
+        np.testing.assert_array_equal(indices, expected)
