@@ -70,6 +70,11 @@ def cluster_mols(
     return cluster_indices, cluster_mols
 
 
+def _is_bit_vectors(features: Sequence) -> bool:
+    """Whether RDKit can compare the features itself, without calling a Python function."""
+    return all(isinstance(x, DataStructs.ExplicitBitVect) for x in features)
+
+
 def pick_diverse(
     mols: List[Mol],
     npick: int,
@@ -109,12 +114,16 @@ def pick_diverse(
     def distij(i, j, features=features):
         return 1.0 - DataStructs.cDataStructs.TanimotoSimilarity(features[i], features[j])
 
-    if dist_fn is None:
-        dist_fn = distij
-
     picker = MaxMinPicker()
     initial_picks = [] if initial_picks is None else initial_picks
-    picked_inds = picker.LazyPick(dist_fn, len(mols), npick, firstPicks=initial_picks, seed=seed)
+    if dist_fn is None and _is_bit_vectors(features):
+        picked_inds = picker.LazyBitVectorPick(
+            features, len(mols), npick, firstPicks=initial_picks, seed=seed
+        )
+    else:
+        picked_inds = picker.LazyPick(
+            dist_fn or distij, len(mols), npick, firstPicks=initial_picks, seed=seed
+        )
     picked_inds = np.array(picked_inds)
     picked_mols = [mols[x] for x in picked_inds]
 
@@ -166,6 +175,7 @@ def pick_centroids(
     def distij(i, j, features=features):
         return 1.0 - DataStructs.cDataStructs.TanimotoSimilarity(features[i], features[j])
 
+    use_bit_vectors = dist_fn is None and _is_bit_vectors(features)
     if dist_fn is None:
         dist_fn = distij
 
@@ -173,8 +183,12 @@ def pick_centroids(
 
     if method == "maxmin":
         picker = MaxMinPicker()
-        picked_inds, _ = picker.LazyPickWithThreshold(
-            dist_fn,
+        pick_fn = (
+            functools.partial(picker.LazyBitVectorPickWithThreshold, features)
+            if use_bit_vectors
+            else functools.partial(picker.LazyPickWithThreshold, dist_fn)
+        )
+        picked_inds, _ = pick_fn(
             n_mols,
             pickSize=npick,
             threshold=threshold,
@@ -184,8 +198,13 @@ def pick_centroids(
 
     elif method == "sphere":
         picker = LeaderPicker()
-        picked_inds = picker.LazyPick(
-            dist_fn, n_mols, threshold=threshold, pickSize=npick, firstPicks=initial_picks
+        pick_fn = (
+            functools.partial(picker.LazyBitVectorPick, features)
+            if use_bit_vectors
+            else functools.partial(picker.LazyPick, dist_fn)
+        )
+        picked_inds = pick_fn(
+            n_mols, threshold=threshold, pickSize=npick, firstPicks=initial_picks
         )
 
     elif method.upper() in ClusterMethod.names.keys() and npick:
