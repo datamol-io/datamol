@@ -112,3 +112,32 @@ def test_datamol_cdist_same_as_rdkit():
     dist_mat_rdkit = datamol.utils.testing.cdist_rdkit(smiles_list, smiles_list2)
 
     assert np.allclose(dist_mat, dist_mat_rdkit)
+
+
+@pytest.mark.parametrize("fold_size", [None, 4])
+def test_count_tanimoto(fold_size):
+    # Heptane and octane have the same on bits but different counts.
+    mols = ["CCCCCCC", "CCCCCCCC", "CCO"]
+    kwargs = dict(fp_type="ecfp-count", radius=2, fpSize=2048, fold_size=fold_size)
+    fps = np.array([dm.to_fp(mol, **kwargs) for mol in mols])
+    expected = np.array(
+        [[1 - np.minimum(a, b).sum() / np.maximum(a, b).sum() for b in fps] for a in fps]
+    )
+    assert expected[0, 1] == pytest.approx(3 / 22)
+    np.testing.assert_allclose(dm.pdist(mols, **kwargs), expected)
+    np.testing.assert_allclose(
+        dm.pdist(mols, squareform=False, **kwargs), expected[np.triu_indices(3, 1)]
+    )
+    for chunk in (False, True):
+        result = dm.cdist(mols, mols[1:], distances_chunk=chunk, **kwargs)
+        np.testing.assert_allclose(result, expected[:, 1:])
+
+
+def test_empty_count_fingerprints():
+    # Single atoms have no atom pairs.
+    mols = ["C", "N", "CC"]
+    expected = [[0, 0, 1], [0, 0, 1], [1, 1, 0]]
+    np.testing.assert_array_equal(dm.pdist(mols, fp_type="atompair-count"), expected)
+    for chunk in (False, True):
+        result = dm.cdist(mols, mols, fp_type="atompair-count", distances_chunk=chunk)
+        np.testing.assert_array_equal(result, expected)
